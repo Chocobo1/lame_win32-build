@@ -32,17 +32,18 @@ os: Visual Studio 2026
 environment:
   REPO_DIR: &REPO_DIR c:\project  # directory created by appveyor
 
-  #NASM_URL: https://www.nasm.us/pub/nasm/releasebuilds/3.02/win64/nasm-3.02-win64.zip
-
   LAME_LATEST_URL: https://svn.code.sf.net/p/lame/svn/trunk
   LAME_STABLE_URL: https://sourceforge.net/projects/lame/files/lame/4.1/lame-4.1.tar.gz
+  LAME_STABLE_SHA2_256: 9e429838b6f7d222c1c8b13aba22adf51a3dbb5e85ef835a1a9dc3d17967bb11
 
   LAME_SOL_FILE: vs_lame.slnx
   LAME_MSBUILD_CMD_X86: /maxcpucount /target:"vs_lame_lame" /property:Configuration=Release,Platform=Win32
   LAME_MSBUILD_CMD_X64: /maxcpucount /target:"vs_lame_lame" /property:Configuration=Release,Platform=x64
 
-  MPG123_URL_X86: https://mpg123.de/download/win32/1.33.7/mpg123-1.33.7-x86.zip
-  MPG123_URL_X64: https://mpg123.de/download/win64/1.33.7/mpg123-1.33.7-x86-64.zip
+  MPG123_X86_URL: https://mpg123.de/download/win32/1.33.7/mpg123-1.33.7-x86.zip
+  MPG123_X86_SHA2_512: 3fcae10474ac835f1af0bdfe7e296c16b0f5aee0f4e3aed92cf5c183c007406e6e68ddf0140ce7658e3480796028c8a54014f368eaf030599328dc49ae0ab610
+  MPG123_X64_URL: https://mpg123.de/download/win64/1.33.7/mpg123-1.33.7-x86-64.zip
+  MPG123_X64_SHA2_512: 51fe3dd386238d47dbb5eca6d97b0a9f67c1b47e27dfaef267c175acc550f7f0e40849681c78e01b231529b6d574cf27039fdc2d7772cae4a681ef1491ca70d4
 
 # clone directory
 clone_folder: *REPO_DIR
@@ -51,15 +52,6 @@ clone_folder: *REPO_DIR
 #---------------------------------#
 #  build configuration            #
 #---------------------------------#
-
-# scripts to run before build
-#install:
-  #- CD \
-  #- appveyor DownloadFile "%NASM_URL%" -FileName "c:\nasm.zip"
-  #- 7z x "nasm.zip" > nul
-  #- MOVE nasm-* NASM
-  #- SET PATH=%PATH%;c:\NASM;
-  #- nasm -v
 
 before_build:
   # download code according to branch name
@@ -74,12 +66,15 @@ before_build:
       7z x "lame.tar.gz" > nul && 7z x "*.tar" > nul && DEL lame* &&
       MOVE "lame*" "lame_src"
     )
+  - ps: 'if (Test-Path -Path ''lame.tar.gz'' -PathType Leaf) { $actualHash = (Get-FileHash ''lame.tar.gz'' -Algorithm SHA256).Hash; if ($actualHash -ne $env:LAME_STABLE_SHA2_256) { throw "lame.tar.gz SHA2-256 does not match. Expected: ''$env:LAME_STABLE_SHA2_256''. Actual: ''$actualHash''." } }'
   - MKDIR lame_src\vc_solution\mpg123 
-  - appveyor DownloadFile "%MPG123_URL_X86%" -FileName "mpg123_x86.zip" 
+  - appveyor DownloadFile "%MPG123_X86_URL%" -FileName "mpg123_x86.zip"
+  - ps: '$actualHash = (Get-FileHash ''mpg123_x86.zip'' -Algorithm SHA512).Hash; if ($actualHash -ne $env:MPG123_X86_SHA2_512) { throw "mpg123_x86.zip SHA2-512 does not match. Expected: ''$env:MPG123_X86_SHA2_512''. Actual: ''$actualHash''." }'
   - 7z x "mpg123_x86.zip" > nul 
   - MOVE mpg123-* Win32 
   - MOVE Win32 lame_src\vc_solution\mpg123 
-  - appveyor DownloadFile "%MPG123_URL_X64%" -FileName "mpg123_x64.zip" 
+  - appveyor DownloadFile "%MPG123_X64_URL%" -FileName "mpg123_x64.zip"
+  - ps: '$actualHash = (Get-FileHash ''mpg123_x64.zip'' -Algorithm SHA512).Hash; if ($actualHash -ne $env:MPG123_X64_SHA2_512) { throw "mpg123_x64.zip SHA2-512 does not match. Expected: ''$env:MPG123_X64_SHA2_512''. Actual: ''$actualHash''." }'
   - 7z x "mpg123_x64.zip" > nul 
   - MOVE mpg123-* x64 
   - MOVE x64 lame_src\vc_solution\mpg123
